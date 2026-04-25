@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "msts"
+version = "0.1.0"
+description = "Smart Adaptive Traffic Monitoring System - POC"
+readme = "docs/PRD.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "MSTS Team"}]
+
+dependencies = [
+    "ultralytics>=8.0",
+    "opencv-python-headless>=4.8",
+    "numpy>=1.24",
+    "pyserial>=3.5",
+    "pyyaml>=6.0",
+    "pydantic>=2.0",
+    "scipy>=1.11",
+    "filterpy>=1.4",
+    "rich>=13.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+rpi = [
+    "picamera2>=0.3",
+    "smbus2>=0.4",
+    "gpiozero>=2.0",
+]
+dev = [
+    "pytest>=7.4",
+    "pytest-asyncio>=0.21",
+    "pytest-cov>=4.1",
+    "ruff>=0.1",
+    "mypy>=1.6",
+    "pre-commit>=3.5",
+]
+
+[project.scripts]
+msts = "msts.main:cli"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.mypy]
+python_version = "3.11"
+warn_return_any = true
+warn_unused_configs = true

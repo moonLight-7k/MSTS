@@ -26,6 +26,9 @@ class SensorType(StrEnum):
     CAMERA = "camera"
     RADAR = "radar"
     LIDAR = "lidar"
+    TOF = "tof"
+    DHT = "dht"
+    AIR_QUALITY = "air_quality"
 
 
 class RoadDirection(StrEnum):
@@ -78,6 +81,32 @@ class RadarReading:
     confidence: float = 0.0
     timestamp: float = 0.0
     raw_data: bytes | None = None
+
+
+@dataclass
+class ToFReading:
+    distance_mm: float
+    signal_rate: float
+    range_status: int
+    in_range: bool
+    confidence: float = 0.0
+    timestamp: float = 0.0
+
+
+@dataclass
+class DHTReading:
+    temperature_c: float
+    humidity_pct: float
+    timestamp: float = 0.0
+
+
+@dataclass
+class AirQualityReading:
+    digital_value: bool
+    ppm_estimate: float
+    quality_level: str
+    warmed_up: bool
+    timestamp: float = 0.0
 
 
 @dataclass(frozen=True)

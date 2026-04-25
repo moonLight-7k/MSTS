@@ -20,14 +20,10 @@ camera:
     - motorcycle
     - bicycle
 
-radar:
+rcwl0516:
   enabled: true
-  interface: "i2c"
-  i2c_bus: 1
-  i2c_address: 0x08
-  poll_interval_ms: 100
-  max_range_m: 12.0
-  min_range_m: 0.2
+  gpio_pin: 4
+  cooldown_seconds: 2.0
 
 lidar:
   enabled: true
@@ -41,6 +37,23 @@ lidar:
   angle_min: -180.0
   angle_max: 180.0
 
+tof:
+  enabled: true
+  i2c_bus: 1
+  i2c_address: 0x29
+  max_range_mm: 1200
+  min_range_mm: 30
+
+dht:
+  enabled: true
+  gpio_pin: 18
+  read_interval_seconds: 2.0
+
+air_quality:
+  enabled: true
+  gpio_pin: 24
+  warmup_seconds: 20
+
 tracking:
   algorithm: "SORT"
   max_age: 30
@@ -48,7 +61,7 @@ tracking:
   iou_threshold: 0.3
 
 traffic:
-  intersection_type: "4way"
+  intersection_type: "2way"
   min_green_seconds: 10
   max_wait_seconds: 120
   yellow_seconds: 3
@@ -56,8 +69,6 @@ traffic:
   phases:
     - name: "north_south"
       roads: ["north", "south"]
-    - name: "east_west"
-      roads: ["east", "west"]
 
 fusion:
   weights:
@@ -88,11 +99,3 @@ gpio:
       red: 5
       yellow: 6
       green: 13
-    east:
-      red: 23
-      yellow: 24
-      green: 25
-    west:
-      red: 12
-      yellow: 16
-      green: 20

@@ -5,39 +5,53 @@ A proof-of-concept intelligent traffic monitoring system built on **Raspberry Pi
 ## How It Works
 
 ```
-Camera / Radar / LiDAR
-        ↓
-  Detection (YOLOv8n)
-        ↓
-  Tracking (SORT)
-        ↓
-  Sensor Fusion (weighted confidence)
-        ↓
-  Decision Engine (rule-based hybrid)
-        ↓
-  Traffic Light Control (GPIO relays)
-        ↓
-  Logging (SQLite + CSV)
+Camera / RCWL-0516 / LiDAR / VL53L0X / DHT22 / MQ-135
+                    ↓
+          Detection (YOLOv8n)
+                    ↓
+          Tracking (SORT)
+                    ↓
+          Sensor Fusion (weighted confidence)
+                    ↓
+          Decision Engine (rule-based hybrid)
+                    ↓
+          Traffic Light Control (GPIO relays)
+                    ↓
+          Logging (SQLite + CSV)
 ```
 
 ## Hardware
 
-| Component | Details |
-|---|---|
-| Compute | Raspberry Pi 5 (16GB) |
-| Camera | Pi Camera Module 3 Wide (1920×1080, ROI-based) |
-| LiDAR | YDLidar X4 (serial `/dev/ttyUSB0`, 128000 baud) |
-| Radar | 24GHz mmWave via I2C (bus 1, addr `0x08`) |
-| Actuation | GPIO relay → prototype traffic lights |
+| Component | Interface | Details |
+|---|---|---|
+| Compute | — | Raspberry Pi 5 (16GB) |
+| Camera | CSI | Pi Camera Module 3 Wide (1920×1080, ROI-based) |
+| LiDAR | USB Serial | YDLidar X4 (`/dev/ttyUSB0`, 128000 baud) |
+| Motion | GPIO 4 | RCWL-0516 microwave radar (presence detection) |
+| ToF Distance | I2C (0x29) | VL53L0X laser rangefinder (30mm–1200mm) |
+| Temp/Humidity | GPIO 18 | DHT22 (one-wire protocol) |
+| Air Quality | GPIO 24 | MQ-135 gas sensor (digital threshold) |
+| Actuation | GPIO | Relay → prototype traffic lights |
 
-### GPIO Pin Map
+### GPIO Pin Map (2-Way Intersection)
 
+#### Traffic Lights
 | Road | Red | Yellow | Green |
 |---|---|---|---|
 | North | 17 | 27 | 22 |
 | South | 5 | 6 | 13 |
-| East | 23 | 24 | 25 |
-| West | 12 | 16 | 20 |
+
+#### Sensors
+| Sensor | Pin | Notes |
+|---|---|---|
+| RCWL-0516 OUT | GPIO 4 | Digital input |
+| VL53L0X SDA | GPIO 2 | I2C bus 1 |
+| VL53L0X SCL | GPIO 3 | I2C bus 1 |
+| DHT22 DATA | GPIO 18 | 10kΩ pull-up to 3.3V |
+| MQ-135 DO | GPIO 24 | Digital output |
+
+#### No Pin Conflicts
+All used GPIOs: `2, 3, 4, 5, 6, 13, 17, 18, 22, 24, 27`
 
 ## Software Stack
 
@@ -67,13 +81,13 @@ MSTS/
 │   ├── install_deps.sh       # Dependency installer
 │   └── calibrate.py          # Sensor calibration
 ├── src/msts/
-│   ├── main.py               # CLI entry point
-│   ├── sensors/              # Camera, radar, LiDAR drivers
+│   ├── main.py               # CLI entry point + pipeline
+│   ├── sensors/              # Camera, RCWL-0516, LiDAR, VL53L0X, DHT22, MQ-135
 │   ├── detection/            # YOLO detection + SORT tracking
 │   ├── fusion/               # Multi-sensor fusion engine
 │   ├── decision/             # Signal timing decision logic
 │   ├── control/              # GPIO traffic light control
-│   ├── models/               # Data models
+│   ├── models/               # Pydantic/dataclass data models
 │   └── utils/                # Config, logging, helpers
 └── tests/                    # Unit tests per module
 ```
@@ -84,9 +98,11 @@ MSTS/
 
 ```bash
 bash scripts/install_deps.sh
+source .venv/bin/activate
+pip install -e ".[rpi]"
+sudo usermod -a -G i2c,gpio,dialout,video "$(whoami)"
+# Log out and back in for group changes
 ```
-
-This sets up a virtual environment, installs dependencies (including Pi-specific packages on ARM), and downloads the YOLOv8n model.
 
 ### Run
 
@@ -115,10 +131,7 @@ ruff check src/
 
 ## Traffic Control
 
-The system manages a **4-way intersection** with 2 phases:
-
-- **Phase 1**: North ↔ South
-- **Phase 2**: East ↔ West
+The system manages a **2-way intersection** with configurable phases:
 
 | Parameter | Value |
 |---|---|
@@ -134,7 +147,7 @@ The system manages a **4-way intersection** with 2 phases:
 | Sensor | Weight |
 |---|---|
 | Camera | 0.5 |
-| Radar | 0.3 |
+| Radar (RCWL-0516) | 0.3 |
 | LiDAR | 0.2 |
 
 ## Decision Scoring
@@ -143,7 +156,7 @@ The system manages a **4-way intersection** with 2 phases:
 score = (vehicle_count × 0.5) + (waiting_time × 0.3) + (queue_length × 0.2)
 ```
 
-The lane with the highest score gets the green signal.
+The road with the highest score gets the green signal.
 
 ## License
 

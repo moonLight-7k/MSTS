@@ -1,22 +1,31 @@
-lidar_x4:
+ydlidar_x4:
   protocol: "serial"
   baudrate: 128000
   data_bits: 8
-  stop_bits: 1
   parity: "none"
+  stop_bits: 1
   timeout_ms: 500
-  scan_packet_header: 0x55AA
-  point_per_packet: 40
+  scan_header: "0x55AA"
+  points_per_packet: 40
 
-radar_i2c:
-  registers:
-    presence: 0x01
-    distance: 0x02
-    velocity: 0x03
-    status: 0x00
-  read_delay_ms: 50
+vl53l0x:
+  i2c_address: "0x29"
+  max_range_mm: 1200
+  min_range_mm: 30
+
+rcwl0516:
+  gpio_pin: 4
+  trigger_mode: "rising_edge"
+
+dht22:
+  gpio_pin: 18
+  protocol: "one_wire"
+
+mq135:
+  gpio_pin: 24
+  warmup_seconds: 20
 
 rpi5:
-  gpio_warning: false
+  gpio_warnings: false
   i2c_baudrate: 100000
   serial_baudrate: 128000

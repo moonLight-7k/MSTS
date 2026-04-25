@@ -8,7 +8,6 @@ from typing import Any
 from msts.models.types import (
     FusedDetection,
     LaneState,
-    RoadDirection,
     TrafficDecision,
     TrafficPhase,
     VehicleTrack,
@@ -85,14 +84,18 @@ class DecisionEngine:
             road = lane.split("_")[0] if "_" in lane else "unknown"
             road_counts[road].append(track)
 
-        for road in RoadDirection:
-            tracks = road_counts.get(road.value, [])
-            states[road.value] = LaneState(
-                lane_name=road.value,
-                road=road.value,
+        active_roads: set[str] = set()
+        for phase in self._phases:
+            active_roads.update(phase["roads"])
+
+        for road in active_roads:
+            tracks = road_counts.get(road, [])
+            states[road] = LaneState(
+                lane_name=road,
+                road=road,
                 vehicle_count=len(tracks),
                 queue_length=len([t for t in tracks if t.confidence > 0.5]),
-                avg_waiting_time_s=time.time() - self._road_last_green.get(road.value, 0.0),
+                avg_waiting_time_s=time.time() - self._road_last_green.get(road, 0.0),
                 tracks=tracks,
             )
         return states

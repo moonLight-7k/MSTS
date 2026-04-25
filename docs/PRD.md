@@ -6,7 +6,7 @@
 # Smart Adaptive Traffic Monitoring System (POC)
 
 ## 1. Overview
-A proof-of-concept intelligent traffic monitoring system using Raspberry Pi 5 with multi-sensor fusion (camera + mmWave radar + 2D LiDAR) to detect vehicles and dynamically control traffic signals in near real-time.
+A proof-of-concept intelligent traffic monitoring system using Raspberry Pi 5 with multi-sensor fusion (camera + microwave motion sensor + 2D LiDAR + ToF rangefinder + environmental sensors) to detect vehicles and dynamically control traffic signals in near real-time.
 
 ---
 
@@ -14,10 +14,13 @@ A proof-of-concept intelligent traffic monitoring system using Raspberry Pi 5 wi
 
 ### In Scope (POC)
 
-- Single intersection
+- Single intersection (2-way)
 - 1 wide-angle camera (covering 1–4 lanes)
-- mmWave radar (vehicle presence + distance)
+- RCWL-0516 microwave motion sensor (vehicle presence)
 - 2D LiDAR (object detection fallback)
+- VL53L0X ToF rangefinder (proximity measurement)
+- DHT22 temp/humidity (environmental monitoring)
+- MQ-135 gas sensor (air quality monitoring)
 - Vehicle detection using pretrained models
 - Basic tracking (SORT / DeepSORT)
 - Rule-based + hybrid decision system
@@ -42,8 +45,11 @@ A proof-of-concept intelligent traffic monitoring system using Raspberry Pi 5 wi
 ### Sensors
 
 - Wide-angle Camera (RGB / NoIR)
-- 24GHz mmWave Radar
-- 360° 2D LiDAR
+- RCWL-0516 Microwave Motion Sensor
+- 360° 2D LiDAR (YDLidar X4)
+- VL53L0X ToF Laser Rangefinder
+- DHT22 Temperature/Humidity Sensor
+- MQ-135 Air Quality Gas Sensor
 
 ### Actuation
 
@@ -64,8 +70,11 @@ Preprocessing (sync + filtering)
 Detection Layer
 
 - Camera → YOLO (vehicles)
-- Radar → presence + distance
+- RCWL-0516 → presence detection
 - LiDAR → object clusters
+- VL53L0X → proximity distance
+- DHT22 → environmental conditions
+- MQ-135 → air quality level
   ↓
   Tracking Layer
 - SORT / DeepSORT
@@ -105,17 +114,14 @@ Detection Layer
 
 ---
 
-### 5.2 Radar Processing
+### 5.2 Motion Detection (RCWL-0516)
 
 * Detect:
-
-  * Object presence
-  * Distance
-  * Approx velocity
+  * Object presence (digital HIGH/LOW)
 * Use:
-
   * Validate camera detection
-  * Detect in low visibility
+  * Detect in low visibility (microwave penetrates walls/glass)
+* Interface: GPIO digital input
 
 ---
 

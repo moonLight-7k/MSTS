@@ -11,8 +11,11 @@ from msts.detection.detector import VehicleDetector
 from msts.detection.tracker import SORTTracker, assign_lanes
 from msts.fusion.fusion_engine import FusionEngine
 from msts.sensors.camera import CameraSensor
+from msts.sensors.dht22 import DHT22Sensor
 from msts.sensors.lidar import LidarSensor
-from msts.sensors.radar import RadarSensor
+from msts.sensors.mq135 import MQ135Sensor
+from msts.sensors.rcwl0516 import RCWL0516Sensor
+from msts.sensors.vl53l0x import VL53L0XSensor
 from msts.utils.config import load_configs
 from msts.utils.logger import DataLogger, setup_logging
 
@@ -32,8 +35,11 @@ class MSTSPipeline:
         self._cycle_seconds = cycle
 
         self._camera = CameraSensor(app_config.camera.model_dump())
-        self._radar = RadarSensor(app_config.radar.model_dump())
+        self._rcwl = RCWL0516Sensor(app_config.rcwl0516.model_dump())
         self._lidar = LidarSensor(app_config.lidar.model_dump())
+        self._tof = VL53L0XSensor(app_config.tof.model_dump())
+        self._dht = DHT22Sensor(app_config.dht.model_dump())
+        self._air = MQ135Sensor(app_config.air_quality.model_dump())
         self._detector = VehicleDetector(app_config.camera.model_dump())
         self._tracker = SORTTracker(
             max_age=app_config.tracking.max_age,
@@ -66,8 +72,11 @@ class MSTSPipeline:
         logger.info("Initializing MSTS pipeline...")
 
         self._camera.initialize()
-        self._radar.initialize()
+        self._rcwl.initialize()
         self._lidar.initialize()
+        self._tof.initialize()
+        self._dht.initialize()
+        self._air.initialize()
         self._detector.initialize()
         self._controller.initialize()
         self._data_logger.initialize()
@@ -117,8 +126,11 @@ class MSTSPipeline:
         if self._lane_polygons:
             tracks = assign_lanes(tracks, self._lane_polygons)
 
-        radar_reading = self._radar.read()
+        radar_reading = self._rcwl.read()
         lidar_scan = self._lidar.read()
+        tof_reading = self._tof.read()
+        dht_reading = self._dht.read()
+        air_reading = self._air.read()
 
         fused = self._fusion.fuse(detections, tracks, radar_reading, lidar_scan)
 
@@ -146,6 +158,13 @@ class MSTSPipeline:
             fused.final_confidence,
             decision.active_phase,
             decision.green_duration_s,
+        )
+        logger.debug(
+            "Env: tof=%.0fmm, dht=%.1fC/%.1f%%, air=%s",
+            tof_reading.distance_mm,
+            dht_reading.temperature_c,
+            dht_reading.humidity_pct,
+            air_reading.quality_level,
         )
 
     def _build_lane_polygons(self) -> dict[str, list[tuple[float, float]]]:
@@ -185,8 +204,11 @@ class MSTSPipeline:
         self._running = False
 
         self._camera.shutdown()
-        self._radar.shutdown()
+        self._rcwl.shutdown()
         self._lidar.shutdown()
+        self._tof.shutdown()
+        self._dht.shutdown()
+        self._air.shutdown()
         self._controller.shutdown()
         self._data_logger.shutdown()
 

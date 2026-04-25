@@ -29,14 +29,10 @@ class CameraConfig(BaseModel):
     )
 
 
-class RadarConfig(BaseModel):
+class RCWL0516Config(BaseModel):
     enabled: bool = True
-    interface: str = "i2c"
-    i2c_bus: int = 1
-    i2c_address: int = 0x08
-    poll_interval_ms: int = 100
-    max_range_m: float = 12.0
-    min_range_m: float = 0.2
+    gpio_pin: int = 4
+    cooldown_seconds: float = 2.0
 
 
 class LidarConfig(BaseModel):
@@ -52,6 +48,26 @@ class LidarConfig(BaseModel):
     angle_max: float = 180.0
 
 
+class ToFConfig(BaseModel):
+    enabled: bool = True
+    i2c_bus: int = 1
+    i2c_address: int = 0x29
+    max_range_mm: int = 1200
+    min_range_mm: int = 30
+
+
+class DHTConfig(BaseModel):
+    enabled: bool = True
+    gpio_pin: int = 18
+    read_interval_seconds: float = 2.0
+
+
+class AirQualityConfig(BaseModel):
+    enabled: bool = True
+    gpio_pin: int = 24
+    warmup_seconds: int = 20
+
+
 class TrackingConfig(BaseModel):
     algorithm: str = "SORT"
     max_age: int = 30
@@ -65,7 +81,7 @@ class PhaseConfig(BaseModel):
 
 
 class TrafficConfig(BaseModel):
-    intersection_type: str = "4way"
+    intersection_type: str = "2way"
     min_green_seconds: int = 10
     max_wait_seconds: int = 120
     yellow_seconds: int = 3
@@ -115,8 +131,11 @@ class GPIOConfig(BaseModel):
 class AppConfig(BaseModel):
     system: SystemConfig = Field(default_factory=SystemConfig)
     camera: CameraConfig = Field(default_factory=CameraConfig)
-    radar: RadarConfig = Field(default_factory=RadarConfig)
+    rcwl0516: RCWL0516Config = Field(default_factory=RCWL0516Config)
     lidar: LidarConfig = Field(default_factory=LidarConfig)
+    tof: ToFConfig = Field(default_factory=ToFConfig)
+    dht: DHTConfig = Field(default_factory=DHTConfig)
+    air_quality: AirQualityConfig = Field(default_factory=AirQualityConfig)
     tracking: TrackingConfig = Field(default_factory=TrackingConfig)
     traffic: TrafficConfig = Field(default_factory=TrafficConfig)
     fusion: FusionConfig = Field(default_factory=FusionConfig)

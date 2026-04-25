@@ -8,12 +8,11 @@ def test_decision_empty():
     engine = DecisionEngine({
         "phases": [
             {"name": "north_south", "roads": ["north", "south"]},
-            {"name": "east_west", "roads": ["east", "west"]},
         ],
     })
     fused = FusedDetection(detections=[], tracks=[], final_confidence=0.0)
     decision = engine.decide(fused)
-    assert decision.active_phase in ["north_south", "east_west"]
+    assert decision.active_phase == "north_south"
     assert decision.fallback is False
 
 
@@ -58,7 +57,6 @@ def test_min_green_enforcement():
     engine = DecisionEngine({
         "phases": [
             {"name": "ns", "roads": ["north", "south"]},
-            {"name": "ew", "roads": ["east", "west"]},
         ],
         "min_green_seconds": 10,
     })
@@ -79,7 +77,6 @@ def test_road_last_green_updated():
     engine = DecisionEngine({
         "phases": [
             {"name": "ns", "roads": ["north", "south"]},
-            {"name": "ew", "roads": ["east", "west"]},
         ],
         "min_green_seconds": 0,
     })
@@ -87,3 +84,17 @@ def test_road_last_green_updated():
     engine.decide(FusedDetection(detections=[], tracks=[], final_confidence=0.0))
     assert engine._road_last_green["north"] > 0
     assert engine._road_last_green["south"] > 0
+
+
+def test_compute_lane_states_uses_configured_roads():
+    engine = DecisionEngine({
+        "phases": [{"name": "ns", "roads": ["north", "south"]}],
+        "min_green_seconds": 0,
+    })
+    engine._phase_start_time = 0.0
+    fused = FusedDetection(detections=[], tracks=[], final_confidence=0.0)
+    states = engine._compute_lane_states(fused)
+    assert "north" in states
+    assert "south" in states
+    assert "east" not in states
+    assert "west" not in states

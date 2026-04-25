@@ -1,4 +1,4 @@
-intersection_type: "4way"
+intersection_type: "2way"
 camera_fov_degrees: 120
 mount_height_m: 4.0
 mount_angle_degrees: 45
@@ -19,20 +19,4 @@ roads:
         direction: "incoming"
       - name: "south_right"
         polygon: [[400, 680], [600, 680], [600, 980], [400, 980]]
-        direction: "outgoing"
-  east:
-    lanes:
-      - name: "east_left"
-        polygon: [[680, 200], [980, 200], [980, 400], [680, 400]]
-        direction: "incoming"
-      - name: "east_right"
-        polygon: [[680, 400], [980, 400], [980, 600], [680, 600]]
-        direction: "outgoing"
-  west:
-    lanes:
-      - name: "west_left"
-        polygon: [[100, 400], [400, 400], [400, 600], [100, 600]]
-        direction: "incoming"
-      - name: "west_right"
-        polygon: [[100, 200], [400, 200], [400, 400], [100, 400]]
         direction: "outgoing"

@@ -1,0 +1,98 @@
+system:
+  name: "MSTS POC"
+  log_level: "INFO"
+  decision_cycle_seconds: 5
+  fail_safe_mode: "fixed_timer"
+  hardware_platform: "rpi5"
+
+camera:
+  enabled: true
+  resolution: [1920, 1080]
+  fps: 10
+  roi_enabled: true
+  model_path: "data/models/yolov8n.pt"
+  confidence_threshold: 0.45
+  iou_threshold: 0.45
+  target_classes:
+    - car
+    - bus
+    - truck
+    - motorcycle
+    - bicycle
+
+radar:
+  enabled: true
+  interface: "i2c"
+  i2c_bus: 1
+  i2c_address: 0x08
+  poll_interval_ms: 100
+  max_range_m: 12.0
+  min_range_m: 0.2
+
+lidar:
+  enabled: true
+  model: "X4"
+  port: "/dev/ttyUSB0"
+  baudrate: 128000
+  sample_rate: 5
+  scan_frequency: 10.0
+  range_min: 0.12
+  range_max: 10.0
+  angle_min: -180.0
+  angle_max: 180.0
+
+tracking:
+  algorithm: "SORT"
+  max_age: 30
+  min_hits: 3
+  iou_threshold: 0.3
+
+traffic:
+  intersection_type: "4way"
+  min_green_seconds: 10
+  max_wait_seconds: 120
+  yellow_seconds: 3
+  safety_delay_seconds: 2
+  phases:
+    - name: "north_south"
+      roads: ["north", "south"]
+    - name: "east_west"
+      roads: ["east", "west"]
+
+fusion:
+  weights:
+    camera: 0.5
+    radar: 0.3
+    lidar: 0.2
+  min_confidence: 0.3
+
+decision:
+  weights:
+    vehicle_count: 0.5
+    waiting_time: 0.3
+    queue_length: 0.2
+
+logging:
+  sqlite_enabled: true
+  csv_enabled: true
+  log_dir: "data/logs"
+  rotation_mb: 100
+
+gpio:
+  traffic_lights:
+    north:
+      red: 17
+      yellow: 27
+      green: 22
+    south:
+      red: 5
+      yellow: 6
+      green: 13
+    east:
+      red: 23
+      yellow: 24
+      green: 25
+    west:
+      red: 12
+      yellow: 16
+      green: 20

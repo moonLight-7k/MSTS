@@ -1,0 +1,22 @@
+lidar_x4:
+  protocol: "serial"
+  baudrate: 128000
+  data_bits: 8
+  stop_bits: 1
+  parity: "none"
+  timeout_ms: 500
+  scan_packet_header: 0x55AA
+  point_per_packet: 40
+
+radar_i2c:
+  registers:
+    presence: 0x01
+    distance: 0x02
+    velocity: 0x03
+    status: 0x00
+  read_delay_ms: 50
+
+rpi5:
+  gpio_warning: false
+  i2c_baudrate: 100000
+  serial_baudrate: 128000

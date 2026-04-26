@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -19,11 +20,20 @@ except ImportError:
     HAS_PICAMERA2 = False
     logger.warning("picamera2 not available — camera will run in mock mode")
 
+try:
+    import cv2
+
+    HAS_CV2 = True
+except ImportError:
+    HAS_CV2 = False
+
 
 class CameraSensor(BaseSensor[NDArray[np.uint8]]):
     def __init__(self, config: dict[str, Any]) -> None:
         super().__init__(SensorType.CAMERA, config)
         self._picam: Any = None
+        self._video_cap: Any = None
+        self._video_source: str | None = config.get("video_source")
         self._roi: list[tuple[int, int, int, int]] = []
         self._frame_count = 0
         self._width = config.get("resolution", [1920, 1080])[0]
@@ -33,6 +43,10 @@ class CameraSensor(BaseSensor[NDArray[np.uint8]]):
     def initialize(self) -> None:
         if not self._enabled:
             logger.info("Camera disabled in config")
+            return
+
+        if self._video_source:
+            self._init_video(self._video_source)
             return
 
         if not HAS_PICAMERA2:
@@ -52,6 +66,28 @@ class CameraSensor(BaseSensor[NDArray[np.uint8]]):
             "Camera initialized: %dx%d @ %dfps", self._width, self._height, self._fps
         )
 
+    def _init_video(self, source: str) -> None:
+        if not HAS_CV2:
+            logger.error("opencv-python required for video input")
+            self._initialized = True
+            return
+
+        path = Path(source)
+        if not path.exists():
+            logger.error("Video file not found: %s", source)
+            self._initialized = True
+            return
+
+        self._video_cap = cv2.VideoCapture(str(path))
+        if not self._video_cap.isOpened():
+            logger.error("Failed to open video: %s", source)
+            self._video_cap = None
+            self._initialized = True
+            return
+
+        self._initialized = True
+        logger.info("Video source initialized: %s", source)
+
     def set_rois(self, rois: list[tuple[int, int, int, int]]) -> None:
         self._roi = rois
 
@@ -59,11 +95,27 @@ class CameraSensor(BaseSensor[NDArray[np.uint8]]):
         if not self._initialized or not self._enabled:
             return self._mock_frame()
 
+        if self._video_cap is not None:
+            return self._read_video_frame()
+
         if HAS_PICAMERA2 and self._picam is not None:
             frame = self._picam.capture_array()
         else:
             frame = self._mock_frame()
 
+        self._frame_count += 1
+        return frame
+
+    def _read_video_frame(self) -> NDArray[np.uint8]:
+        ret, frame = self._video_cap.read()
+        if not ret:
+            self._video_cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            ret, frame = self._video_cap.read()
+            if not ret:
+                self._video_cap.release()
+                self._video_cap = None
+                return self._mock_frame()
+        frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         self._frame_count += 1
         return frame
 
@@ -81,6 +133,8 @@ class CameraSensor(BaseSensor[NDArray[np.uint8]]):
         return self._frame_count
 
     def shutdown(self) -> None:
+        if self._video_cap is not None:
+            self._video_cap.release()
         if self._picam is not None:
             self._picam.stop()
         self._initialized = False

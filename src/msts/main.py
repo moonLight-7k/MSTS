@@ -23,7 +23,7 @@ logger = logging.getLogger("msts")
 
 
 class MSTSPipeline:
-    def __init__(self, config_dir: str = "config") -> None:
+    def __init__(self, config_dir: str = "config", video_source: str | None = None) -> None:
         self._config_dir = config_dir
         self._running = False
 
@@ -34,13 +34,16 @@ class MSTSPipeline:
         cycle = app_config.system.decision_cycle_seconds
         self._cycle_seconds = cycle
 
-        self._camera = CameraSensor(app_config.camera.model_dump())
+        camera_cfg = app_config.camera.model_dump()
+        if video_source:
+            camera_cfg["video_source"] = video_source
+        self._camera = CameraSensor(camera_cfg)
         self._rcwl = RCWL0516Sensor(app_config.rcwl0516.model_dump())
         self._lidar = LidarSensor(app_config.lidar.model_dump())
         self._tof = VL53L0XSensor(app_config.tof.model_dump())
         self._dht = DHT22Sensor(app_config.dht.model_dump())
         self._air = MQ135Sensor(app_config.air_quality.model_dump())
-        self._detector = VehicleDetector(app_config.camera.model_dump())
+        self._detector = VehicleDetector(camera_cfg)
         self._tracker = SORTTracker(
             max_age=app_config.tracking.max_age,
             min_hits=app_config.tracking.min_hits,
@@ -230,11 +233,16 @@ def cli() -> None:
         default="INFO",
         choices=["DEBUG", "INFO", "WARNING", "ERROR"],
     )
+    parser.add_argument(
+        "--video",
+        default=None,
+        help="Path to video file (bypasses live camera)",
+    )
     args = parser.parse_args()
 
     setup_logging(args.log_level)
 
-    pipeline = MSTSPipeline(config_dir=args.config_dir)
+    pipeline = MSTSPipeline(config_dir=args.config_dir, video_source=args.video)
     try:
         pipeline.initialize()
         pipeline.run()

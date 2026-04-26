@@ -10,8 +10,8 @@ camera:
   resolution: [1920, 1080]
   fps: 10
   roi_enabled: true
-  model_path: "data/models/yolov8n.pt"
-  confidence_threshold: 0.45
+  model_path: "data/models/yolo11l.pt"
+  confidence_threshold: 0.25
   iou_threshold: 0.45
   target_classes:
     - car

@@ -63,6 +63,19 @@ class VehicleDetector:
         if self._model is None:
             return []
 
+        if frame is None or frame.size == 0:
+            logger.debug("Frame %d: empty/None frame", frame_id)
+            return []
+
+        if frame.mean() < 1.0:
+            logger.debug("Frame %d: near-black (mean=%.1f), likely mock", frame_id, frame.mean())
+            return []
+
+        logger.debug(
+            "Frame %d: shape=%s dtype=%s mean=%.1f",
+            frame_id, frame.shape, frame.dtype, frame.mean(),
+        )
+
         t0 = time.time()
         results = self._model(
             frame,
@@ -73,17 +86,32 @@ class VehicleDetector:
         self._inference_time_ms = (time.time() - t0) * 1000
 
         detections: list[Detection] = []
+        total_boxes = 0
+        skipped_class = 0
+        skipped_target = 0
         for result in results:
             boxes = result.boxes
             if boxes is None:
                 continue
+            total_boxes += len(boxes)
             for box in boxes:
                 cls_id = int(box.cls[0])
+                conf = float(box.conf[0])
                 if cls_id not in YOLO_VEHICLE_CLASSES:
+                    skipped_class += 1
+                    logger.debug(
+                        "Frame %d: skipped cls=%d (%.2f) — not a vehicle class",
+                        frame_id, cls_id, conf,
+                    )
                     continue
 
                 vehicle_class = VEHICLE_MAP.get(cls_id, VehicleClass.UNKNOWN)
                 if vehicle_class.value not in self._target_names:
+                    skipped_target += 1
+                    logger.debug(
+                        "Frame %d: skipped %s (%.2f) — not in target_classes",
+                        frame_id, vehicle_class.value, conf,
+                    )
                     continue
 
                 xyxy = box.xyxy[0].cpu().numpy()
@@ -95,13 +123,20 @@ class VehicleDetector:
                             x2=float(xyxy[2]),
                             y2=float(xyxy[3]),
                         ),
-                        confidence=float(box.conf[0]),
+                        confidence=conf,
                         vehicle_class=vehicle_class,
                         sensor_type=SensorType.CAMERA,
                         timestamp=time.time(),
                         frame_id=frame_id,
                     )
                 )
+
+        logger.debug(
+            "Frame %d: YOLO raw=%d, skipped_class=%d, skipped_target=%d, "
+            "vehicle_detections=%d (%.0fms)",
+            frame_id, total_boxes, skipped_class, skipped_target,
+            len(detections), self._inference_time_ms,
+        )
 
         return detections
 

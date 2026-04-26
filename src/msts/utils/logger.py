@@ -56,15 +56,17 @@ class DataLogger:
                 self._csv_writer.writerow([
                     "timestamp", "active_phase", "green_road",
                     "green_duration_s", "scores_json", "fallback",
+                    "scene_description",
                 ])
 
     def log_decision(self, decision: Any) -> None:
         ts = time.strftime("%Y-%m-%d %H:%M:%S")
         scores_json = json.dumps(decision.scores) if hasattr(decision, "scores") else "{}"
+        scene_desc = getattr(decision, "scene_description", "")
 
         if self._db is not None:
             self._db.execute(
-                "INSERT INTO decisions VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO decisions VALUES (?, ?, ?, ?, ?, ?, ?)",
                 [
                     ts,
                     decision.active_phase,
@@ -72,6 +74,7 @@ class DataLogger:
                     decision.green_duration_s,
                     scores_json,
                     decision.fallback,
+                    scene_desc,
                 ],
             )
             self._db.commit()
@@ -84,6 +87,7 @@ class DataLogger:
                 decision.green_duration_s,
                 scores_json,
                 decision.fallback,
+                scene_desc,
             ])
 
     def log_cycle(
@@ -127,7 +131,8 @@ class DataLogger:
                 green_road TEXT,
                 green_duration_s REAL,
                 scores_json TEXT,
-                fallback INTEGER
+                fallback INTEGER,
+                scene_description TEXT
             );
             CREATE TABLE IF NOT EXISTS cycles (
                 timestamp TEXT,

@@ -49,16 +49,17 @@ class DecisionEngine:
                 self.disable_fallback()
                 self._fallback_successes = 0
             else:
-                return self._fixed_timer_decision()
+                return self._fixed_timer_decision(fused)
 
         elapsed = time.time() - self._phase_start_time
         if elapsed < self._min_green:
-            return self._continue_current_phase()
+            return self._continue_current_phase(fused)
 
         lane_states = self._compute_lane_states(fused)
         scores = self._score_roads(lane_states)
         best_phase, best_duration = self._select_phase(scores)
         phases = self._build_phases(best_phase, best_duration)
+        scene_desc = self._describe_scene(fused, lane_states)
 
         for road in best_phase["roads"]:
             self._road_last_green[road] = time.time()
@@ -73,6 +74,7 @@ class DecisionEngine:
             scores=scores,
             timestamp=time.time(),
             fallback=False,
+            scene_description=scene_desc,
         )
 
     def _compute_lane_states(self, fused: FusedDetection) -> dict[str, LaneState]:
@@ -151,11 +153,12 @@ class DecisionEngine:
             )
         return phases
 
-    def _fixed_timer_decision(self) -> TrafficDecision:
+    def _fixed_timer_decision(self, fused: FusedDetection | None = None) -> TrafficDecision:
         from msts.models.types import LightState
 
         phase = self._phases[self._current_phase_idx % len(self._phases)]
         duration = self._min_green
+        scene_desc = self._describe_scene(fused) if fused else "Fallback mode — no fused data"
 
         phases = []
         for phase_cfg in self._phases:
@@ -181,13 +184,15 @@ class DecisionEngine:
             green_duration_s=duration,
             timestamp=time.time(),
             fallback=True,
+            scene_description=scene_desc,
         )
 
-    def _continue_current_phase(self) -> TrafficDecision:
+    def _continue_current_phase(self, fused: FusedDetection) -> TrafficDecision:
         from msts.models.types import LightState
 
         phase = self._phases[self._current_phase_idx % len(self._phases)]
         remaining = self._min_green - (time.time() - self._phase_start_time)
+        scene_desc = self._describe_scene(fused)
 
         phases = []
         for phase_cfg in self._phases:
@@ -209,6 +214,7 @@ class DecisionEngine:
             scores={},
             timestamp=time.time(),
             fallback=False,
+            scene_description=scene_desc,
         )
 
     def enable_fallback(self) -> None:
@@ -223,3 +229,46 @@ class DecisionEngine:
     @property
     def is_fallback(self) -> bool:
         return self._fallback_mode
+
+    def _describe_scene(
+        self, fused: FusedDetection, lane_states: dict[str, LaneState] | None = None
+    ) -> str:
+        from collections import Counter
+
+        parts: list[str] = []
+        vehicle_counts: Counter[str] = Counter()
+        for track in fused.tracks:
+            cls_name = track.vehicle_class.value if track.vehicle_class else "unknown"
+            vehicle_counts[cls_name] += 1
+
+        total = sum(vehicle_counts.values())
+        if total == 0:
+            parts.append("No vehicles detected")
+        else:
+            breakdown = ", ".join(
+                f"{count} {cls}" + ("s" if count > 1 else "")
+                for cls, count in sorted(vehicle_counts.items())
+            )
+            parts.append(f"{total} vehicle(s) detected: {breakdown}")
+
+        special = [cls for cls in vehicle_counts if cls in ("bus", "truck")]
+        if special:
+            parts.append(f"Heavy vehicle(s) present: {', '.join(special)}")
+
+        if lane_states:
+            road_summaries: list[str] = []
+            for road, state in sorted(lane_states.items()):
+                road_vehicles: Counter[str] = Counter()
+                for t in state.tracks:
+                    vcls = t.vehicle_class.value if t.vehicle_class else "unknown"
+                    road_vehicles[vcls] += 1
+                road_breakdown = ", ".join(
+                    f"{c} {v}" for v, c in sorted(road_vehicles.items())
+                ) if road_vehicles else "no vehicles"
+                road_summaries.append(
+                    f"{road}: {state.vehicle_count} vehicle(s) ({road_breakdown}), "
+                    f"queue={state.queue_length}"
+                )
+            parts.append("Roads: " + "; ".join(road_summaries))
+
+        return ". ".join(parts)

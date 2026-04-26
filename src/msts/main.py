@@ -160,6 +160,9 @@ class MSTSPipeline:
             decision.green_duration_s,
         )
         logger.debug(
+            "Scene: %s", decision.scene_description,
+        )
+        logger.debug(
             "Env: tof=%.0fmm, dht=%.1fC/%.1f%%, air=%s",
             tof_reading.distance_mm,
             dht_reading.temperature_c,

@@ -183,3 +183,4 @@ class TrafficDecision:
     scores: dict[str, float] = field(default_factory=dict)
     timestamp: float = 0.0
     fallback: bool = False
+    scene_description: str = ""

@@ -148,7 +148,15 @@ class DataLogger:
                 error TEXT
             );
         """)
+        self._migrate_tables()
         self._db.commit()
+
+    def _migrate_tables(self) -> None:
+        if self._db is None:
+            return
+        cols = [row[1] for row in self._db.execute("PRAGMA table_info(decisions)").fetchall()]
+        if "scene_description" not in cols:
+            self._db.execute("ALTER TABLE decisions ADD COLUMN scene_description TEXT")
 
     def shutdown(self) -> None:
         if self._db is not None:

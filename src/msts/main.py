@@ -70,6 +70,7 @@ class MSTSPipeline:
         self._frame_id = 0
         self._fail_safe_threshold = 3
         self._consecutive_failures = 0
+        self._video_frames_per_cycle = app_config.tracking.min_hits + 2
 
     def initialize(self) -> None:
         logger.info("Initializing MSTS pipeline...")
@@ -120,11 +121,12 @@ class MSTSPipeline:
                     self._consecutive_failures = 0
 
     def _run_cycle(self) -> None:
-        self._frame_id += 1
-
-        frame = self._camera.read()
-        detections = self._detector.detect(frame, self._frame_id)
-        tracks = self._tracker.update(detections)
+        n_frames = self._video_frames_per_cycle if self._camera.is_video_mode else 1
+        for i in range(n_frames):
+            self._frame_id += 1
+            frame = self._camera.read()
+            detections = self._detector.detect(frame, self._frame_id)
+            tracks = self._tracker.update(detections)
 
         if self._lane_polygons:
             tracks = assign_lanes(tracks, self._lane_polygons)

@@ -100,6 +100,8 @@ class CameraSensor(BaseSensor[NDArray[np.uint8]]):
 
         if HAS_PICAMERA2 and self._picam is not None:
             frame = self._picam.capture_array()
+            if HAS_CV2:
+                frame = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
         else:
             frame = self._mock_frame()
 
@@ -115,7 +117,6 @@ class CameraSensor(BaseSensor[NDArray[np.uint8]]):
                 self._video_cap.release()
                 self._video_cap = None
                 return self._mock_frame()
-        frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         self._frame_count += 1
         return frame
 
@@ -127,6 +128,10 @@ class CameraSensor(BaseSensor[NDArray[np.uint8]]):
 
     def _mock_frame(self) -> NDArray[np.uint8]:
         return np.zeros((self._height, self._width, 3), dtype=np.uint8)
+
+    @property
+    def is_video_mode(self) -> bool:
+        return self._video_cap is not None
 
     @property
     def frame_count(self) -> int:

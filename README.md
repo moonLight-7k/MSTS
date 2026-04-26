@@ -97,6 +97,15 @@ MSTS/
 ### Install
 
 ```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -e ".[dev]"
+```
+
+For Raspberry Pi hardware support:
+
+```bash
 bash scripts/install_deps.sh
 source .venv/bin/activate
 pip install -e ".[rpi]"
@@ -106,27 +115,55 @@ sudo usermod -a -G i2c,gpio,dialout,video "$(whoami)"
 
 ### Run
 
+Run with the default config:
+
 ```bash
 source .venv/bin/activate
 msts --config-dir config
 ```
 
+Run directly as a module:
+
+```bash
+source .venv/bin/activate
+python -m msts.main --config-dir config
+```
+
+Run with a recorded video instead of the live camera:
+
+```bash
+source .venv/bin/activate
+msts --config-dir config --video path/to/traffic.mp4
+```
+
+Run in mock mode on a development machine:
+
+```bash
+source .venv/bin/activate
+msts --config-dir config --log-level DEBUG
+```
+
+If Raspberry Pi camera or GPIO libraries are unavailable, the app logs warnings and uses mock sensor behavior where supported.
+
 ### Calibrate Sensors
 
 ```bash
+source .venv/bin/activate
 python scripts/calibrate.py
 ```
 
 ## Testing
 
 ```bash
+source .venv/bin/activate
 pytest
 ```
 
 ## Linting
 
 ```bash
-ruff check src/
+source .venv/bin/activate
+ruff check .
 ```
 
 ## Traffic Control

@@ -50,6 +50,8 @@ def capture_frame(resolution, use_pi):
 
 
 def main():
+    global current_points
+
     parser = argparse.ArgumentParser(description="Lane ROI calibrator")
     parser.add_argument("--resolution", default="1920x1080")
     parser.add_argument("--output", default="config/lanes.yaml")

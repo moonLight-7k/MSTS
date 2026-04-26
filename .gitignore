@@ -20,3 +20,4 @@ data/models/*.pt
 .coverage
 htmlcov/
 .opencode/node_modules/
+.serena/

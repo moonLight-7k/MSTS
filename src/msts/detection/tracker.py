@@ -22,7 +22,8 @@ def _bbox_to_z(bbox: BoundingBox) -> np.ndarray:
 def _z_to_bbox(z: np.ndarray) -> BoundingBox:
     cx, cy, s, r = z.flatten()
     s = max(s, 0)
-    w = np.sqrt(s * max(r, 0) * s) / max(np.sqrt(max(r, 0)), 1e-6)
+    r = max(r, 1e-6)
+    w = np.sqrt(s * r)
     h = s / max(w, 1e-6)
     return BoundingBox(x1=cx - w / 2, y1=cy - h / 2, x2=cx + w / 2, y2=cy + h / 2)
 
@@ -156,11 +157,6 @@ class SORTTracker:
 
             for det_idx in unmatched_dets:
                 self.tracks.append(KalmanTrack(valid_detections[det_idx]))
-
-            self.tracks = [
-                t for i, t in enumerate(self.tracks)
-                if i not in unmatched_tracks or t.time_since_update == 1
-            ]
         elif valid_detections:
             for det in valid_detections:
                 self.tracks.append(KalmanTrack(det))
